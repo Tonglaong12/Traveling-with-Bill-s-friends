@@ -477,8 +477,9 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     }
     state.hidden=true;grid.hidden=false;
 
-    shown=people.slice();
-    if(me){var mi=-1; shown.forEach(function(p,i){if(p.id===me)mi=i;}); if(mi>0){shown.unshift(shown.splice(mi,1)[0]);}}
+    /* order: me, then people who have answered, then the rest; original order inside each group */
+    function rank(p){return p.id===me?0:windows.some(function(w){return statusOf(p,w.id)!=='unk';})?1:2;}
+    shown=people.slice().sort(function(a,b){return rank(a)-rank(b);});
 
     var stats=windows.map(function(w){
       var y=0,u=0,blockers=[];
