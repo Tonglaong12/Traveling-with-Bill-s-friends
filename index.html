@@ -17,7 +17,7 @@
   --font:'Noto Sans Thai','Sarabun','Leelawadee UI','Tahoma',system-ui,-apple-system,'Segoe UI',sans-serif;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){
+@media all{ /* dark theme on every device */
   :root:not([data-theme="light"]){
     --bg:#12112A; --surface:#1C1B3A; --fg:#EEF0FF; --muted:#A9ACD0; --line:#34336A;
     --accent:#A5B4FC; --accent-fg:#1E1B4B; --focus:#A5B4FC;
@@ -159,6 +159,36 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   #tripConfirm{border:2px solid #b42318;border-radius:12px;padding:12px}
   #tripAsk{margin:0 0 8px;font-weight:700}
   #tripDelYes{background:#b42318;color:#fff}
+  /* compact table on phones */
+  @media (max-width:640px){
+    body{padding-left:10px;padding-right:10px}
+    .scroll{padding:2px;border-radius:14px}
+    table{border-spacing:3px;width:100%}
+    thead th.corner,tbody th.who-th,tfoot th{min-width:62px;max-width:72px;width:62px}
+    .corner{font-size:11px}
+    td,th.wcol{min-width:38px}
+    thead th{padding-top:9px}
+    .wh{min-height:0;padding:25px 1px 5px;border-radius:9px;gap:0}
+    .wh .m{font-size:0}
+    .wh .m::after{content:attr(data-s);font-size:11px}
+    .wh .d{font-size:13px;white-space:nowrap}
+    .wh .d.long{font-size:10px;white-space:normal}
+    .wh .s{font-size:9px;line-height:1.3}
+    .wh.best{outline-width:2px;outline-offset:0}
+    .badge{top:-9px;right:0;left:0;padding:0;font-size:9px}
+    .wx{top:2px;left:50%;transform:translateX(-50%);min-width:22px;height:22px;font-size:12px}
+    .wx.ask{font-size:10px;padding:0 4px}
+    tbody th.who-th{padding:2px 4px;border-radius:9px}
+    .nm{font-size:13px;min-width:0;min-height:40px;padding:2px;line-height:1.25}
+    .who .rm,.who .ask-row{display:none} /* delete names from the list in step 1 */
+    .c{min-height:44px;border-radius:9px;padding:2px}
+    .c span{display:none}
+    .sum{min-height:40px;border-radius:9px;padding:2px}
+    .sum .big{font-size:13px}
+    .sum .why{display:none}
+    tfoot th .t1{font-size:12px}
+    tfoot th .t2{font-size:10px}
+  }
 </style>
 </head>
 <body>
@@ -233,7 +263,7 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     <table id="grid" hidden></table>
   </section>
 
-  <p class="note">แตะชื่อในตารางเพื่อแก้ชื่อ แตะ × ข้างชื่อเพื่อลบแถว (เมื่อเชื่อมต่อแล้ว การแก้หรือลบมีผลกับทุกคน)</p>
+  <p class="note">แตะชื่อในตารางเพื่อแก้ชื่อ ลบชื่อได้ด้วย × ในรายการ “คุณคือใคร” (เมื่อเชื่อมต่อแล้ว การแก้หรือลบมีผลกับทุกคน)</p>
 
   <div class="tools">
 
@@ -470,7 +500,7 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
       } else {
         box.appendChild(el('button',{class:'wx',type:'button','aria-label':'ลบช่วงวัน '+L.text,text:'×',onclick:function(){confirmW=w.id;render();}}));
       }
-      if(L.month)box.appendChild(el('span',{class:'m',text:L.month}));
+      if(L.month)box.appendChild(el('span',{class:'m',text:L.month,'data-s':TH_MS[parseDate(w.start).getMonth()]}));
       box.appendChild(el('span',{class:'d'+(L.long?' long':''),text:L.big}));
       box.appendChild(el('span',{class:'s',text:L.days+(w.note?' · '+w.note:'')}));
       hr.appendChild(el('th',{class:'wcol',scope:'col'},[box]));
