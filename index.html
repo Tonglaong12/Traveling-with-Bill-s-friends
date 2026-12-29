@@ -142,7 +142,8 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   <header class="top">
     <div>
       <h1>ลงวันว่างทริปเพื่อน</h1>
-      <p class="lead">Pool villa หลังปีใหม่ 2027 · ข้อมูลเก็บในเครื่องนี้ ส่งรหัสให้ผู้จัดเพื่อรวมตาราง</p>
+      <p class="lead">Pool villa หลังปีใหม่ 2027 · ตารางเดียวกัน อัปเดตให้ทุกคนอัตโนมัติ</p>
+      <p class="lead" id="syncState" role="status">กำลังเชื่อมต่อ…</p>
     </div>
     <div class="rec" id="rec" hidden></div>
   </header>
@@ -196,7 +197,7 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
         <label class="f" for="newName">ชื่อที่ใช้เรียก<input type="text" id="newName" maxlength="24" placeholder="เช่น แพม"></label>
         <button class="btn" type="submit">เพิ่มชื่อ</button>
       </div>
-      <p class="note">แตะชื่อในตารางเพื่อแก้ชื่อ แตะ × ข้างชื่อเพื่อลบแถว (ลบเฉพาะในเครื่องนี้)</p>
+      <p class="note">แตะชื่อในตารางเพื่อแก้ชื่อ แตะ × ข้างชื่อเพื่อลบแถว (เมื่อเชื่อมต่อแล้ว การแก้หรือลบมีผลกับทุกคน)</p>
     </form>
 
     <form class="card" id="f-window" autocomplete="off">
@@ -300,37 +301,39 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   function setCell(pid,wid,st){
     people.forEach(function(p){if(p.id===pid){p.avail=p.avail||{};if(st==='unk')delete p.avail[wid];else p.avail[wid]=st;touch(p);}});
     persist(); render();
+    var f={t:Date.now()}; f['avail.'+wid]=st==='unk'?fs&&fs.deleteField():st; push('people',pid,f);
   }
   function setRow(pid,st){
     people.forEach(function(p){if(p.id===pid){p.avail={};if(st!=='unk')windows.forEach(function(w){p.avail[w.id]=st;});touch(p);}});
     persist(); render();
+    var r=find(people,pid); if(r)push('people',pid,{avail:r.avail,t:r.t});
   }
   function rename(pid,name){
     people.forEach(function(p){if(p.id===pid){p.name=name;touch(p);}});
-    persist();
+    persist(); push('people',pid,{name:name,t:Date.now()});
   }
   function newId(){return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
   function addPerson(name){
     var id=newId();
     people.push({id:id,name:name,hue:Math.floor(Math.random()*360),order:Date.now(),avail:{},t:Date.now()});
     me=id; lsSet(MEKEY,id);
-    persist(); render();
+    persist(); render(); put('people',find(people,id));
   }
   function removePerson(pid){
     people=people.filter(function(p){return p.id!==pid;});
     if(me===pid){me=null;lsSet(MEKEY,null);}
-    confirmP=null; persist(); render();
+    confirmP=null; persist(); render(); drop('people',pid);
   }
   function addWindow(start,end,note){
     var id='d'+start.replace(/-/g,'');
     if(windows.some(function(w){return w.id===id;})){say('มีช่วงที่เริ่มวันนี้อยู่แล้ว');return false;}
     windows.push({id:id,start:start,end:end,note:note,order:Number(start.replace(/-/g,''))});
     windows.sort(function(a,b){return a.start<b.start?-1:a.start>b.start?1:0;});
-    persist(); render(); return true;
+    persist(); render(); put('windows',find(windows,id)); return true;
   }
   function removeWindow(wid){
     windows=windows.filter(function(w){return w.id!==wid;});
-    confirmW=null; persist(); render();
+    confirmW=null; persist(); render(); drop('windows',wid);
   }
 
   /* ---------- codes ---------- */
@@ -559,8 +562,64 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     if(addWindow(s,en,note)){$('wStart').value='';$('wEnd').value='';$('wNote').value='';}
   });
 
+  /* ---------- Firebase sync ---------- */
+  var firebaseConfig={
+    apiKey:"AIzaSyD2ZSKLXLl67Hq9bX-wk7Hh3jt3SKASGco",
+    authDomain:"traveling-w-bills-friends.firebaseapp.com",
+    projectId:"traveling-w-bills-friends",
+    storageBucket:"traveling-w-bills-friends.firebasestorage.app",
+    messagingSenderId:"719902949509",
+    appId:"1:719902949509:web:ecd13693099ca4d521e9ec"
+  };
+  var SDK='https://www.gstatic.com/firebasejs/13.4.0/', SKEY='tripAvail.synced';
+  var fs=null, db=null;
+  function find(list,id){return list.filter(function(x){return x.id===id;})[0]||null;}
+  function ref(col,id){return fs.doc(db,'trips','main',col,id);}
+  function syncFail(e){
+    console.error(e);
+    $('syncState').textContent='ซิงก์ไม่สำเร็จ ข้อมูลล่าสุดอาจเก็บไว้แค่ในเครื่องนี้ ลองรีเฟรช';
+    $('sync').hidden=false;
+  }
+  function put(col,obj){if(fs&&obj)fs.setDoc(ref(col,obj.id),obj).catch(syncFail);}
+  function push(col,id,fields){if(fs)fs.updateDoc(ref(col,id),fields).catch(syncFail);}
+  function drop(col,id){if(fs)fs.deleteDoc(ref(col,id)).catch(syncFail);}
+
+  async function startSync(){
+    var mods=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-firestore.js')]);
+    var F=mods[1], d=F.getFirestore(mods[0].initializeApp(firebaseConfig));
+    var meta=F.doc(d,'trips','main');
+    /* first visitor uploads the starting table, once only */
+    await F.runTransaction(d,async function(tx){
+      if((await tx.get(meta)).exists())return;
+      tx.set(meta,{created:Date.now()});
+      people.forEach(function(p){tx.set(F.doc(d,'trips','main','people',p.id),p);});
+      windows.forEach(function(w){tx.set(F.doc(d,'trips','main','windows',w.id),w);});
+    });
+    var cp=F.collection(d,'trips','main','people'), cw=F.collection(d,'trips','main','windows');
+    /* keep my own edits made before the connection was ready */
+    var mine=find(people,me);
+    if(mine){
+      var snap=await F.getDoc(F.doc(cp,mine.id));
+      if(snap.exists()?mine.t>(snap.data().t||0):!lsGet(SKEY))await F.setDoc(F.doc(cp,mine.id),mine);
+    }
+    fs=F; db=d; lsSet(SKEY,'1');
+    var got={};
+    function ready(){
+      if(got.p&&got.w){$('syncState').textContent='เชื่อมต่อแล้ว ตารางอัปเดตอัตโนมัติ';$('sync').hidden=true;render();}
+    }
+    F.onSnapshot(cp,function(q){
+      people=q.docs.map(function(x){return cleanRow(x.data());}).filter(Boolean).sort(function(a,b){return a.order-b.order;});
+      got.p=true; persist(); ready();
+    },syncFail);
+    F.onSnapshot(cw,function(q){
+      windows=q.docs.map(function(x){return cleanWin(x.data());}).filter(Boolean).sort(function(a,b){return a.start<b.start?-1:1;});
+      got.w=true; persist(); ready();
+    },syncFail);
+  }
+
   init();
   render();
+  startSync().catch(syncFail);
 })();
 </script>
 </body>
