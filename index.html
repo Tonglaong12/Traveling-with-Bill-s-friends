@@ -135,6 +135,23 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   tfoot th .t1{font-size:16px}
 }
 @media (prefers-reduced-motion:no-preference){.c{transition:filter .12s}.c:hover{filter:brightness(1.06)}}
+  .picker{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted);font-weight:600;min-width:0}
+  #meSel,#meList button{font:inherit;font-size:16px;color:inherit;cursor:pointer}
+  #meSel{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:CanvasText}
+  #meList{list-style:none;margin:0;padding:4px;max-height:280px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:CanvasText}
+  #meList li{display:flex;align-items:center;gap:6px}
+  #meList button{min-height:44px;border:0;border-radius:8px;background:transparent;padding:6px 12px}
+  #meList .pick{flex:1;text-align:left;min-width:0}
+  #meList .pick[aria-current="true"]{font-weight:800;text-decoration:underline}
+  #meList .x{min-width:44px;font-size:20px}
+  #meList .yes{background:#b42318;color:#fff}
+  #tripBox{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+  #tripName{background:#5b3fd1;color:#fff;font-size:20px;font-weight:800;padding:12px 16px;border-radius:14px;overflow-wrap:anywhere}
+  #tripList{display:flex;flex-wrap:wrap;gap:6px}
+  #tripList button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:2px solid #7c63e6;border-radius:999px;background:transparent;color:inherit;cursor:pointer}
+  #tripList button[aria-current="true"]{background:#7c63e6;color:#fff}
+  #tripForm[hidden]{display:none}
+  #tripInput{flex:1 1 180px;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border:2px solid #7c63e6;border-radius:12px;background:var(--surface);color:CanvasText}
 </style>
 </head>
 <body>
@@ -142,18 +159,40 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   <header class="top">
     <div>
       <h1>ลงวันว่างทริปเพื่อน</h1>
-      <p class="lead">Pool villa หลังปีใหม่ 2027 · ตารางเดียวกัน อัปเดตให้ทุกคนอัตโนมัติ</p>
+      <div id="tripBox">
+        <div id="tripName">Pool villa หลังปีใหม่ 2027</div>
+        <div id="tripList"></div>
+        <div class="row">
+          <button class="btn ghost" type="button" id="tripRename">แก้ชื่อทริป</button>
+          <button class="btn" type="button" id="tripAdd">+ เพิ่มทริป</button>
+        </div>
+        <form id="tripForm" class="row" autocomplete="off" hidden>
+          <input type="text" id="tripInput" maxlength="40" aria-label="ชื่อทริป" placeholder="ชื่อทริป เช่น เชียงใหม่ ปลายปี">
+          <button class="btn" type="submit">บันทึก</button>
+          <button class="btn ghost" type="button" id="tripCancel">ยกเลิก</button>
+        </form>
+      </div>
       <p class="lead" id="syncState" role="status">กำลังเชื่อมต่อ…</p>
     </div>
     <div class="rec" id="rec" hidden></div>
   </header>
 
-  <div class="banner" id="nostore" hidden>เบราว์เซอร์นี้ไม่ยอมให้เก็บข้อมูล ข้อมูลจะหายเมื่อปิดหน้า กด “คัดลอกรหัสของฉัน” เก็บไว้ก่อนปิด</div>
+  <div class="banner" id="nostore" hidden>เบราว์เซอร์นี้ไม่ยอมให้เก็บข้อมูลในเครื่อง ให้รอจนขึ้นว่าเชื่อมต่อแล้วก่อนกรอก และอาจต้องเลือกชื่อใหม่ทุกครั้งที่เปิด</div>
 
   <section class="card me-card" aria-label="เลือกชื่อของคุณ">
-    <label class="f" for="meSel">1. คุณคือใคร (แถวของคุณจะขึ้นบนสุด)<select id="meSel"></select></label>
+    <div class="f picker" id="picker">
+      <span id="meLabel">1. คุณคือใคร (แถวของคุณจะขึ้นบนสุด)</span>
+      <button type="button" id="meSel" aria-expanded="false" aria-controls="meList" aria-describedby="meLabel"></button>
+      <ul id="meList" hidden></ul>
+    </div>
     <button class="btn" type="button" id="allFree" disabled>ว่างทุกช่วง</button>
     <button class="btn ghost" type="button" id="clearMe" disabled>ล้างแถวของฉัน</button>
+    <form id="f-person" autocomplete="off" style="flex:1 1 100%;border-top:1px solid var(--line);padding-top:10px">
+      <div class="row" style="align-items:flex-end">
+        <label class="f" for="newName">ยังไม่มีชื่อ? เพิ่มชื่อตัวเอง<input type="text" id="newName" maxlength="24" placeholder="เช่น แพม"></label>
+        <button class="btn" type="submit">เพิ่มชื่อ</button>
+      </div>
+    </form>
   </section>
 
   <div class="brushbar" id="brushbar">
@@ -167,38 +206,9 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     <table id="grid" hidden></table>
   </section>
 
-  <section class="card" id="sync" aria-label="ส่งรหัสและรวมข้อมูล">
-    <h2>3. ส่งรหัสของคุณให้ผู้จัด / รวมข้อมูลของเพื่อน</h2>
-    <ol class="steps">
-      <li>เพื่อน: กรอกแถวของตัวเอง แล้วกด “คัดลอกรหัสของฉัน” ส่งรหัสในแชทให้ผู้จัด</li>
-      <li>ผู้จัด: วางรหัสของทุกคนในช่องด้านล่าง แล้วกด “รวมรหัส”</li>
-      <li>ผู้จัด: กด “คัดลอกรหัสทั้งตาราง” ส่งกลับในแชท เพื่อนวางแล้วกด “รวมรหัส” จะเห็นตารางเดียวกัน</li>
-    </ol>
-    <div class="row">
-      <button class="btn" type="button" id="copyMine">คัดลอกรหัสของฉัน</button>
-      <button class="btn ghost" type="button" id="copyAll">คัดลอกรหัสทั้งตาราง</button>
-    </div>
-    <label class="fl" for="outBox" id="outLabel" hidden>รหัสที่จะส่ง (ถ้าไม่ได้คัดลอกอัตโนมัติ ให้กดค้างแล้วเลือกคัดลอก)
-      <textarea id="outBox" rows="3" readonly></textarea>
-    </label>
-    <label class="fl" for="codeBox">วางรหัสที่ได้รับที่นี่ (วางหลายรหัสพร้อมกันได้)
-      <textarea id="codeBox" rows="3" placeholder="TRIP1:..."></textarea>
-    </label>
-    <div class="row">
-      <button class="btn" type="button" id="mergeBtn">รวมรหัส</button>
-      <button class="btn ghost" type="button" id="clearBox">ล้างช่อง</button>
-    </div>
-  </section>
+  <p class="note">แตะชื่อในตารางเพื่อแก้ชื่อ แตะ × ข้างชื่อเพื่อลบแถว (เมื่อเชื่อมต่อแล้ว การแก้หรือลบมีผลกับทุกคน)</p>
 
   <div class="tools">
-    <form class="card" id="f-person" autocomplete="off">
-      <h2>ยังไม่มีชื่อ? เพิ่มชื่อตัวเอง</h2>
-      <div class="row">
-        <label class="f" for="newName">ชื่อที่ใช้เรียก<input type="text" id="newName" maxlength="24" placeholder="เช่น แพม"></label>
-        <button class="btn" type="submit">เพิ่มชื่อ</button>
-      </div>
-      <p class="note">แตะชื่อในตารางเพื่อแก้ชื่อ แตะ × ข้างชื่อเพื่อลบแถว (เมื่อเชื่อมต่อแล้ว การแก้หรือลบมีผลกับทุกคน)</p>
-    </form>
 
     <form class="card" id="f-window" autocomplete="off">
       <h2>เพิ่มช่วงวันที่อยากไป</h2>
@@ -218,7 +228,8 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
 
 <script>
 (function(){
-  var KEY='tripAvail.v1', MEKEY='tripAvail.me', BKEY='tripAvail.brush', PREFIX='TRIP1:';
+  var TRIP=(/^#([A-Za-z0-9_-]{1,40})$/.exec(location.hash)||[])[1]||'main';
+  var KEY='tripAvail.v1'+(TRIP==='main'?'':'.'+TRIP), MEKEY='tripAvail.me', BKEY='tripAvail.brush';
   var STATUS=['unk','yes','part','no'];
   var LABEL={unk:'ยังไม่รู้',yes:'ว่าง',part:'ว่างบางวัน',no:'ไม่ว่าง'};
   var BRUSHES=[['yes','ว่าง'],['part','ว่างบางวัน'],['no','ไม่ว่าง'],['unk','ล้าง']];
@@ -265,7 +276,7 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   function init(){
     var raw=lsGet(KEY), data=null;
     if(raw){try{data=JSON.parse(raw);}catch(e){data=null;}}
-    if(!data||!Array.isArray(data.people)||!Array.isArray(data.windows))data=JSON.parse(JSON.stringify(SEED));
+    if(!data||!Array.isArray(data.people)||!Array.isArray(data.windows))data=TRIP==='main'?JSON.parse(JSON.stringify(SEED)):{people:[],windows:[]};
     people=data.people; windows=data.windows;
     var b0=lsGet(BKEY); if(b0&&STATUS.indexOf(b0)>=0)brush=b0;
     me=lsGet(MEKEY)||null;
@@ -336,9 +347,7 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     confirmW=null; persist(); render(); drop('windows',wid);
   }
 
-  /* ---------- codes ---------- */
-  function enc(obj){ return PREFIX+btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g,'-').replace(/\//g,'_'); }
-  function dec(tok){ var b=tok.slice(PREFIX.length).replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(decodeURIComponent(escape(atob(b)))); }
+  /* ---------- clean incoming data ---------- */
   function cleanRow(x){
     if(!x||typeof x!=='object')return null;
     var id=String(x.id||''); if(!/^[A-Za-z0-9_-]{1,40}$/.test(id))return null;
@@ -352,49 +361,6 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     var a=parseDate(x.start), b=parseDate(x.end); if(!a||!b||b<a)return null;
     return W(isoOf(a),isoOf(b),String(x.note||'').slice(0,20));
   }
-  function setOut(text){
-    $('outLabel').hidden=false; var box=$('outBox'); box.value=text; box.focus(); box.select();
-    var done=false;
-    function legacy(){try{box.setSelectionRange(0,box.value.length);done=document.execCommand('copy');}catch(e){done=false;} return done;}
-    function msg(ok){say(ok?'คัดลอกรหัสแล้ว ไปวางในแชทได้เลย':'คัดลอกอัตโนมัติไม่ได้ ให้กดค้างที่ช่องรหัสแล้วเลือกคัดลอก',ok);}
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){msg(true);},function(){msg(legacy());});}
-    else msg(legacy());
-  }
-  function myRow(){return people.filter(function(p){return p.id===me;})[0]||null;}
-  $('copyMine').addEventListener('click',function(){
-    var p=myRow(); if(!p){say('เลือกชื่อของคุณที่ช่อง “คุณคือใคร” ก่อน');return;}
-    setOut(enc({people:[p],windows:windows}));
-  });
-  $('copyAll').addEventListener('click',function(){ setOut(enc({people:people,windows:windows})); });
-  $('clearBox').addEventListener('click',function(){$('codeBox').value='';say('');});
-  $('mergeBtn').addEventListener('click',function(){
-    var toks=$('codeBox').value.match(/TRIP1:[A-Za-z0-9_\-=]+/g)||[];
-    if(!toks.length){say('ไม่พบรหัสในช่อง วางรหัสที่ขึ้นต้นด้วย TRIP1: ก่อน');return;}
-    var upd=0,add=0,wadd=0,bad=0;
-    toks.slice(0,60).forEach(function(tok){
-      var data; try{data=dec(tok);}catch(e){bad++;return;}
-      if(!data||!Array.isArray(data.people)){bad++;return;}
-      data.people.slice(0,60).forEach(function(x){
-        var r=cleanRow(x); if(!r)return;
-        var cur=null; people.forEach(function(p){if(p.id===r.id)cur=p;});
-        if(!cur){people.push(r);add++;}
-        else if(r.t>(cur.t||0)){cur.name=r.name;cur.hue=r.hue;cur.avail=r.avail;cur.t=r.t;upd++;}
-      });
-      (Array.isArray(data.windows)?data.windows:[]).slice(0,20).forEach(function(x){
-        var w=cleanWin(x); if(!w)return;
-        if(!windows.some(function(o){return o.id===w.id;})&&windows.length<14){windows.push(w);wadd++;}
-      });
-    });
-    windows.sort(function(a,b){return a.start<b.start?-1:a.start>b.start?1:0;});
-    people.sort(function(a,b){return (a.order||0)-(b.order||0);});
-    persist(); render();
-    var parts=[]; if(upd)parts.push('อัปเดต '+upd+' แถว'); if(add)parts.push('เพิ่ม '+add+' คน'); if(wadd)parts.push('เพิ่ม '+wadd+' ช่วงวัน');
-    var t=parts.length?'รวมแล้ว: '+parts.join(' · '):'รวมแล้ว ไม่มีอะไรใหม่กว่าที่มีอยู่';
-    if(bad)t+=' · อ่านรหัสไม่ได้ '+bad+' รหัส';
-    say(t,true);
-    if(parts.length)$('codeBox').value='';
-  });
-
   /* ---------- top controls ---------- */
   function paintBrushes(){
     var box=$('brushes');
@@ -407,18 +373,34 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     }
     Array.prototype.forEach.call(box.children,function(btn){btn.setAttribute('aria-checked',btn.getAttribute('data-s')===brush?'true':'false');});
   }
+  var listOpen=false, askDrop=null;
   function paintMe(){
-    var sel=$('meSel');
-    var sig=people.map(function(p){return p.id+'\u0001'+p.name;}).join('\u0002')+'|'+(me||'');
+    var sig=JSON.stringify([people.map(function(p){return [p.id,p.name];}),me,listOpen,askDrop]);
     if(sig!==meSig){
-      meSig=sig; sel.replaceChildren();
-      sel.appendChild(el('option',{value:'',text:'— เลือกชื่อของคุณ —'}));
-      people.forEach(function(p){sel.appendChild(el('option',{value:p.id,text:p.name}));});
-      sel.value=me||'';
+      meSig=sig;
+      var cur=find(people,me), list=$('meList');
+      $('meSel').replaceChildren(el('span',{text:cur?cur.name:'— เลือกชื่อของคุณ —'}),el('span',{'aria-hidden':'true',text:'▾'}));
+      $('meSel').setAttribute('aria-expanded',listOpen?'true':'false');
+      list.hidden=!listOpen;
+      list.replaceChildren.apply(list,people.map(function(p){
+        var kids;
+        if(askDrop===p.id){
+          kids=[el('span',{class:'pick',text:'ลบ “'+p.name+'” ?'}),
+            el('button',{class:'yes',type:'button',text:'ลบ',onclick:function(){askDrop=null;removePerson(p.id);}}),
+            el('button',{type:'button',text:'ยกเลิก',onclick:function(){askDrop=null;render();}})];
+        } else {
+          kids=[el('button',{class:'pick',type:'button','aria-current':p.id===me?'true':'false',text:p.name,onclick:function(){me=p.id;lsSet(MEKEY,me);closeList();}}),
+            el('button',{class:'x',type:'button','aria-label':'ลบ '+p.name,text:'×',onclick:function(){askDrop=p.id;render();}})];
+        }
+        return el('li',null,kids);
+      }));
     }
     $('allFree').disabled=!me; $('clearMe').disabled=!me;
   }
-  $('meSel').addEventListener('change',function(){me=$('meSel').value||null;lsSet(MEKEY,me);render();});
+  function closeList(){listOpen=false;askDrop=null;render();}
+  $('meSel').addEventListener('click',function(){listOpen=!listOpen;askDrop=null;render();});
+  document.addEventListener('click',function(e){if(listOpen&&e.composedPath().indexOf($('picker'))<0)closeList();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&listOpen){closeList();$('meSel').focus();}});
   $('allFree').addEventListener('click',function(){if(me)setRow(me,'yes');});
   $('clearMe').addEventListener('click',function(){if(me)setRow(me,'unk');});
 
@@ -431,7 +413,7 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     if(me&&!people.some(function(p){return p.id===me;})){me=null;lsSet(MEKEY,null);}
     paintBrushes(); paintMe();
     if(!windows.length||!people.length){
-      state.textContent=!people.length?'ยังไม่มีรายชื่อ พิมพ์ชื่อของคุณด้านล่างแล้วกด “เพิ่มชื่อ”':'ยังไม่มีช่วงวัน เพิ่มช่วงวันที่อยากไปด้านล่าง';
+      state.textContent=!people.length?'ยังไม่มีรายชื่อ พิมพ์ชื่อของคุณที่ช่องด้านบนแล้วกด “เพิ่มชื่อ”':'ยังไม่มีช่วงวัน เพิ่มช่วงวันที่อยากไปด้านล่าง';
       state.hidden=false;grid.hidden=true;$('rec').hidden=true;return;
     }
     state.hidden=true;grid.hidden=false;
@@ -571,14 +553,13 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     messagingSenderId:"719902949509",
     appId:"1:719902949509:web:ecd13693099ca4d521e9ec"
   };
-  var SDK='https://www.gstatic.com/firebasejs/13.4.0/', SKEY='tripAvail.synced';
+  var SDK='https://www.gstatic.com/firebasejs/13.4.0/', SKEY='tripAvail.synced'+(TRIP==='main'?'':'.'+TRIP);
   var fs=null, db=null;
   function find(list,id){return list.filter(function(x){return x.id===id;})[0]||null;}
-  function ref(col,id){return fs.doc(db,'trips','main',col,id);}
+  function ref(col,id){return fs.doc(db,'trips',TRIP,col,id);}
   function syncFail(e){
     console.error(e);
-    $('syncState').textContent='ซิงก์ไม่สำเร็จ ข้อมูลล่าสุดอาจเก็บไว้แค่ในเครื่องนี้ ลองรีเฟรช';
-    $('sync').hidden=false;
+    $('syncState').textContent='';
   }
   function put(col,obj){if(fs&&obj)fs.setDoc(ref(col,obj.id),obj).catch(syncFail);}
   function push(col,id,fields){if(fs)fs.updateDoc(ref(col,id),fields).catch(syncFail);}
@@ -587,15 +568,16 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   async function startSync(){
     var mods=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-firestore.js')]);
     var F=mods[1], d=F.getFirestore(mods[0].initializeApp(firebaseConfig));
-    var meta=F.doc(d,'trips','main');
+    var meta=F.doc(d,'trips',TRIP);
+    if(TRIP!=='main'&&!(await F.getDoc(meta)).exists()){openTrip('main');return;}
     /* first visitor uploads the starting table, once only */
     await F.runTransaction(d,async function(tx){
       if((await tx.get(meta)).exists())return;
       tx.set(meta,{created:Date.now()});
-      people.forEach(function(p){tx.set(F.doc(d,'trips','main','people',p.id),p);});
-      windows.forEach(function(w){tx.set(F.doc(d,'trips','main','windows',w.id),w);});
+      people.forEach(function(p){tx.set(F.doc(d,'trips',TRIP,'people',p.id),p);});
+      windows.forEach(function(w){tx.set(F.doc(d,'trips',TRIP,'windows',w.id),w);});
     });
-    var cp=F.collection(d,'trips','main','people'), cw=F.collection(d,'trips','main','windows');
+    var cp=F.collection(d,'trips',TRIP,'people'), cw=F.collection(d,'trips',TRIP,'windows');
     /* keep my own edits made before the connection was ready */
     var mine=find(people,me);
     if(mine){
@@ -605,8 +587,12 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     fs=F; db=d; lsSet(SKEY,'1');
     var got={};
     function ready(){
-      if(got.p&&got.w){$('syncState').textContent='เชื่อมต่อแล้ว ตารางอัปเดตอัตโนมัติ';$('sync').hidden=true;render();}
+      if(got.p&&got.w){$('syncState').textContent='เชื่อมต่อแล้ว ตารางอัปเดตอัตโนมัติ';render();}
     }
+    F.onSnapshot(F.collection(d,'trips'),function(q){
+      trips=q.docs.map(function(x){var v=x.data();return {id:x.id,name:String(v.name||(x.id==='main'?FIRST:'ทริปใหม่')).slice(0,40),created:Number(v.created)||0};}).sort(function(a,b){return a.created-b.created;});
+      paintTrips();
+    },syncFail);
     F.onSnapshot(cp,function(q){
       people=q.docs.map(function(x){return cleanRow(x.data());}).filter(Boolean).sort(function(a,b){return a.order-b.order;});
       got.p=true; persist(); ready();
@@ -616,6 +602,38 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
       got.w=true; persist(); ready();
     },syncFail);
   }
+
+  /* ---------- trips ---------- */
+  var FIRST='Pool villa หลังปีใหม่ 2027', trips=[], tripMode=null;
+  function openTrip(id){location.hash=id==='main'?'':id;location.reload();}
+  function paintTrips(){
+    var cur=find(trips,TRIP); if(cur)$('tripName').textContent=cur.name;
+    $('tripList').replaceChildren.apply($('tripList'),trips.length<2?[]:trips.map(function(t){
+      return el('button',{type:'button',text:t.name,'aria-current':t.id===TRIP?'true':'false',onclick:function(){if(t.id!==TRIP)openTrip(t.id);}});
+    }));
+  }
+  function showTripForm(mode){
+    if(mode&&!fs){say('รอให้เชื่อมต่อก่อน แล้วลองอีกครั้ง');return;}
+    tripMode=mode; $('tripForm').hidden=!mode;
+    if(mode){$('tripInput').value=mode==='add'?'':$('tripName').textContent;$('tripInput').focus();}
+  }
+  $('tripRename').addEventListener('click',function(){showTripForm('rename');});
+  $('tripAdd').addEventListener('click',function(){showTripForm('add');});
+  $('tripCancel').addEventListener('click',function(){showTripForm(null);});
+  $('tripForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=$('tripInput').value.trim().slice(0,40), mode=tripMode;
+    if(!name){say('พิมพ์ชื่อทริปก่อน');return;}
+    showTripForm(null);
+    if(mode==='rename'){fs.updateDoc(fs.doc(db,'trips',TRIP),{name:name}).catch(syncFail);return;}
+    var id='t'+newId();
+    /* new trip: same names, blank availability, no dates yet */
+    fs.runTransaction(db,async function(tx){
+      tx.set(fs.doc(db,'trips',id),{created:Date.now(),name:name});
+      people.forEach(function(p){tx.set(fs.doc(db,'trips',id,'people',p.id),{id:p.id,name:p.name,hue:p.hue,order:p.order,avail:{},t:Date.now()});});
+    }).then(function(){openTrip(id);},syncFail);
+  });
+  window.addEventListener('hashchange',function(){location.reload();});
 
   init();
   render();

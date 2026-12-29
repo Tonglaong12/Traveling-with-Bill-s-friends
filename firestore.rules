@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /trips/{trip} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['created','name'])
+        && request.resource.data.get('name', '').size() <= 80;
+
+      match /people/{id} {
+        allow read, delete: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['id','name','hue','order','avail','t'])
+          && request.resource.data.id == id
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 48
+          && request.resource.data.avail is map
+          && request.resource.data.avail.size() <= 40;
+      }
+      match /windows/{id} {
+        allow read, delete: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['id','start','end','note','order'])
+          && request.resource.data.id == id
+          && request.resource.data.note.size() <= 40;
+      }
+    }
+  }
+}
