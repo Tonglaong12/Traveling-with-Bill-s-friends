@@ -189,6 +189,12 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     tfoot th .t1{font-size:12px}
     tfoot th .t2{font-size:10px}
   }
+  /* "not answered yet": an empty dashed cell */
+  .c.unk,.bb.unk{background:transparent;color:var(--muted);border:1.5px dashed var(--muted)}
+  .c.unk{border-color:color-mix(in srgb,var(--muted) 45%,transparent)}
+  .c.unk svg,.c.unk span{visibility:hidden}
+  .bb.unk svg{display:none}
+  .bb.unk[aria-checked="true"]{border:3px dashed var(--fg)}
 </style>
 </head>
 <body>
