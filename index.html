@@ -152,6 +152,13 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   #tripList button[aria-current="true"]{background:#7c63e6;color:#fff}
   #tripForm[hidden]{display:none}
   #tripInput{flex:1 1 180px;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border:2px solid #7c63e6;border-radius:12px;background:var(--surface);color:CanvasText}
+  #f-window[hidden]{display:none}
+  #winToggle{align-self:flex-start;margin-bottom:10px}
+  #f-window{margin-bottom:12px}
+  #tripDel[hidden],#tripConfirm[hidden]{display:none}
+  #tripConfirm{border:2px solid #b42318;border-radius:12px;padding:12px}
+  #tripAsk{margin:0 0 8px;font-weight:700}
+  #tripDelYes{background:#b42318;color:#fff}
 </style>
 </head>
 <body>
@@ -165,6 +172,14 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
         <div class="row">
           <button class="btn ghost" type="button" id="tripRename">แก้ชื่อทริป</button>
           <button class="btn" type="button" id="tripAdd">+ เพิ่มทริป</button>
+          <button class="btn ghost" type="button" id="tripDel" hidden>ลบทริป</button>
+        </div>
+        <div id="tripConfirm" role="alertdialog" aria-labelledby="tripAsk" hidden>
+          <p id="tripAsk"></p>
+          <div class="row">
+            <button class="btn" type="button" id="tripDelYes">ยืนยันลบ</button>
+            <button class="btn ghost" type="button" id="tripDelNo">ยกเลิก</button>
+          </div>
         </div>
         <form id="tripForm" class="row" autocomplete="off" hidden>
           <input type="text" id="tripInput" maxlength="40" aria-label="ชื่อทริป" placeholder="ชื่อทริป เช่น เชียงใหม่ ปลายปี">
@@ -178,6 +193,18 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   </header>
 
   <div class="banner" id="nostore" hidden>เบราว์เซอร์นี้ไม่ยอมให้เก็บข้อมูลในเครื่อง ให้รอจนขึ้นว่าเชื่อมต่อแล้วก่อนกรอก และอาจต้องเลือกชื่อใหม่ทุกครั้งที่เปิด</div>
+
+  <button class="btn ghost" type="button" id="winToggle" aria-expanded="false" aria-controls="f-window">+ เพิ่มช่วงวันที่อยากไป</button>
+    <form class="card" id="f-window" autocomplete="off" hidden>
+            <div class="row">
+        <label class="f" for="wStart">เริ่ม<input type="date" id="wStart"></label>
+        <label class="f" for="wEnd">ถึง<input type="date" id="wEnd"></label>
+      </div>
+      <div class="row">
+        <label class="f" for="wNote">หมายเหตุ (ไม่บังคับ)<input type="text" id="wNote" maxlength="20" placeholder="เช่น วันหยุดยาว"></label>
+        <button class="btn" type="submit">เพิ่มช่วงวัน</button>
+      </div>
+    </form>
 
   <section class="card me-card" aria-label="เลือกชื่อของคุณ">
     <div class="f picker" id="picker">
@@ -210,17 +237,6 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
 
   <div class="tools">
 
-    <form class="card" id="f-window" autocomplete="off">
-      <h2>เพิ่มช่วงวันที่อยากไป</h2>
-      <div class="row">
-        <label class="f" for="wStart">เริ่ม<input type="date" id="wStart"></label>
-        <label class="f" for="wEnd">ถึง<input type="date" id="wEnd"></label>
-      </div>
-      <div class="row">
-        <label class="f" for="wNote">หมายเหตุ (ไม่บังคับ)<input type="text" id="wNote" maxlength="20" placeholder="เช่น วันหยุดยาว"></label>
-        <button class="btn" type="submit">เพิ่มช่วงวัน</button>
-      </div>
-    </form>
   </div>
 
   <div id="msg" role="status" aria-live="polite"></div>
@@ -405,15 +421,22 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   $('clearMe').addEventListener('click',function(){if(me)setRow(me,'unk');});
 
   /* ---------- render ---------- */
+  var winOpen=null; /* null: open by itself only while the trip has no dates */
+  function paintWinForm(){
+    var open=winOpen===null?!windows.length:winOpen;
+    $('f-window').hidden=!open; $('winToggle').setAttribute('aria-expanded',open?'true':'false');
+    $('winToggle').textContent=open?'− ซ่อนการเพิ่มช่วงวัน':'+ เพิ่มช่วงวันที่อยากไป';
+  }
+  $('winToggle').addEventListener('click',function(){winOpen=$('f-window').hidden;paintWinForm();});
   function statusOf(p,wid){var s=p.avail&&p.avail[wid]; return STATUS.indexOf(s)>=0?s:'unk';}
 
   function render(){
     if(editing)return;
     var grid=$('grid'), state=$('state');
     if(me&&!people.some(function(p){return p.id===me;})){me=null;lsSet(MEKEY,null);}
-    paintBrushes(); paintMe();
+    paintBrushes(); paintMe(); paintWinForm();
     if(!windows.length||!people.length){
-      state.textContent=!people.length?'ยังไม่มีรายชื่อ พิมพ์ชื่อของคุณที่ช่องด้านบนแล้วกด “เพิ่มชื่อ”':'ยังไม่มีช่วงวัน เพิ่มช่วงวันที่อยากไปด้านล่าง';
+      state.textContent=!people.length?'ยังไม่มีรายชื่อ พิมพ์ชื่อของคุณที่ช่องด้านบนแล้วกด “เพิ่มชื่อ”':'ยังไม่มีช่วงวัน เพิ่มช่วงวันที่อยากไปด้านบน';
       state.hidden=false;grid.hidden=true;$('rec').hidden=true;return;
     }
     state.hidden=true;grid.hidden=false;
@@ -541,7 +564,7 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
     if(!a){say('เลือกวันเริ่มก่อน');return;}
     if(!b||b<a){say('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');return;}
     if(windows.length>=14){say('เพิ่มได้สูงสุด 14 ช่วง ลบช่วงที่ไม่ใช้ก่อน');return;}
-    if(addWindow(s,en,note)){$('wStart').value='';$('wEnd').value='';$('wNote').value='';}
+    if(addWindow(s,en,note)){winOpen=null;paintWinForm();$('wStart').value='';$('wEnd').value='';$('wNote').value='';}
   });
 
   /* ---------- Firebase sync ---------- */
@@ -590,7 +613,9 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
       if(got.p&&got.w){$('syncState').textContent='เชื่อมต่อแล้ว ตารางอัปเดตอัตโนมัติ';render();}
     }
     F.onSnapshot(F.collection(d,'trips'),function(q){
-      trips=q.docs.map(function(x){var v=x.data();return {id:x.id,name:String(v.name||(x.id==='main'?FIRST:'ทริปใหม่')).slice(0,40),created:Number(v.created)||0};}).sort(function(a,b){return a.created-b.created;});
+      var gone=q.docs.filter(function(x){return x.data().deleted;}).map(function(x){return x.id;});
+      trips=q.docs.filter(function(x){return !x.data().deleted;}).map(function(x){var v=x.data();return {id:x.id,name:String(v.name||(x.id==='main'?FIRST:'ทริปใหม่')).slice(0,40),created:Number(v.created)||0};}).sort(function(a,b){return a.created-b.created;});
+      if(gone.indexOf(TRIP)>=0){if(trips.length)openTrip(trips[0].id);return;}
       paintTrips();
     },syncFail);
     F.onSnapshot(cp,function(q){
@@ -608,18 +633,32 @@ button,select,input,textarea{touch-action:manipulation;-webkit-tap-highlight-col
   function openTrip(id){location.hash=id==='main'?'':id;location.reload();}
   function paintTrips(){
     var cur=find(trips,TRIP); if(cur)$('tripName').textContent=cur.name;
+    $('tripDel').hidden=trips.length<2;
+    if(trips.length<2)$('tripConfirm').hidden=true;
     $('tripList').replaceChildren.apply($('tripList'),trips.length<2?[]:trips.map(function(t){
       return el('button',{type:'button',text:t.name,'aria-current':t.id===TRIP?'true':'false',onclick:function(){if(t.id!==TRIP)openTrip(t.id);}});
     }));
   }
   function showTripForm(mode){
     if(mode&&!fs){say('รอให้เชื่อมต่อก่อน แล้วลองอีกครั้ง');return;}
-    tripMode=mode; $('tripForm').hidden=!mode;
+    tripMode=mode; $('tripForm').hidden=!mode; $('tripConfirm').hidden=true;
     if(mode){$('tripInput').value=mode==='add'?'':$('tripName').textContent;$('tripInput').focus();}
   }
   $('tripRename').addEventListener('click',function(){showTripForm('rename');});
   $('tripAdd').addEventListener('click',function(){showTripForm('add');});
   $('tripCancel').addEventListener('click',function(){showTripForm(null);});
+  $('tripDel').addEventListener('click',function(){
+    showTripForm(null);
+    $('tripAsk').textContent='ลบทริป “'+$('tripName').textContent+'” ? ทุกคนจะไม่เห็นทริปนี้อีก';
+    $('tripConfirm').hidden=false; $('tripDelNo').focus();
+  });
+  $('tripDelNo').addEventListener('click',function(){$('tripConfirm').hidden=true;});
+  $('tripDelYes').addEventListener('click',function(){
+    $('tripConfirm').hidden=true;
+    if(!fs||trips.length<2)return;
+    /* hidden, not erased: remove the "deleted" field in the Firebase console to restore */
+    fs.updateDoc(fs.doc(db,'trips',TRIP),{deleted:true}).catch(syncFail);
+  });
   $('tripForm').addEventListener('submit',function(e){
     e.preventDefault();
     var name=$('tripInput').value.trim().slice(0,40), mode=tripMode;

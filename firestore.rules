@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /trips/{trip} {
       allow read: if true;
-      allow create, update: if request.resource.data.keys().hasOnly(['created','name'])
+      allow create, update: if request.resource.data.keys().hasOnly(['created','name','deleted'])
         && request.resource.data.get('name', '').size() <= 80;
 
       match /people/{id} {
